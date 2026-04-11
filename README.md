@@ -30,21 +30,6 @@ We use two publicly available movie review datasets:
 
 These datasets are processed into a unified format so that all models can be trained and evaluated consistently.
 
-### Label Strategy
-
-We use a **binary sentiment setup**:
-
-- `positive = 1`
-- `negative = 0`
-
-This is a deliberate design choice for three reasons:
-
-1. Binary sentiment classification is the most common and stable setup for movie review benchmarks.
-2. It allows cleaner comparison across baseline, pre-trained, and fine-tuned models.
-3. Some movie reviews are ambiguous, weakly opinionated, or mixed in sentiment. Instead of forcing a full three-class formulation, these cases are handled through data filtering where possible and discussed in the error analysis.
-
-If a dataset includes ratings or borderline examples, ambiguous near-neutral instances may be removed during preprocessing to reduce label noise.
-
 ## Lexicon Resource
 
 We use **VADER (Valence Aware Dictionary and Sentiment Reasoner)** as the sentiment lexicon for the rule-based baseline.
@@ -109,30 +94,6 @@ Users can enter raw English movie reviews in real time, and the system will retu
 - potentially, outputs from multiple models for comparison
 
 This makes the project easy to demonstrate and interact with during presentation.
-
-## Repository Structure
-
-A possible repository structure is shown below:
-
-```text
-.
-├── data/
-│   ├── raw/
-│   ├── processed/
-├── notebooks/
-├── src/
-│   ├── data_preprocessing.py
-│   ├── vader_baseline.py
-│   ├── pretrained_models.py
-│   ├── finetune_transformer.py
-│   ├── evaluate.py
-│   ├── app.py
-├── results/
-│   ├── figures/
-│   ├── tables/
-├── requirements.txt
-├── README.md
-```
 
 ## Planned Workflow
 
