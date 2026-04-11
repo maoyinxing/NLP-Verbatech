@@ -19,7 +19,7 @@ Our project includes:
 - **Task:** Sentiment Analysis
 - **Domain:** Movie Reviews / Film Criticism
 - **Input:** Raw English movie review text
-- **Output:** Sentiment label (`positive` or `negative`)
+- **Output:** Sentiment label
 
 ## Datasets
 
