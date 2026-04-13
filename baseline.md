@@ -24,7 +24,9 @@
 - `compound >= 0.05` -> 预测为正面（1）
 - `compound < 0.05` -> 预测为负面（0）
 
-该策略下，VADER 的 neutral 区间会被折叠到负类，符合当前二分类任务设定。
+该策略下，VADER 的 neutral 区间（-0.05 ~ 0.05）会被折叠到负类，符合当前二分类任务设定。
+
+notebook 中还包含阈值敏感性实验（详见第 7 节），对 `-0.05, 0.00, 0.05, 0.10, 0.20` 五个阈值分别计算指标。
 
 ## 4. 运行方式
 
@@ -54,9 +56,10 @@ uv pip install -r requirements-baseline.txt
 
 运行完成后会在 `results/baseline/` 生成：
 
-- `vader_metrics.csv`：结构化指标结果
+- `vader_metrics.csv`：主阈值（0.05）结构化指标结果
 - `vader_metrics.md`：可直接复制到报告的 Markdown 表格
 - `vader_predictions.csv`：逐条样本预测结果（含 `compound` 与 `pred`）
+- `vader_threshold_sensitivity.csv`：五个阈值下的指标对比
 
 其中指标字段固定为：
 
@@ -81,7 +84,25 @@ uv pip install -r requirements-baseline.txt
 - recall 较高、precision 相对偏低，说明模型偏向预测为正类
 - 后续主模型（如 DistilBERT/BERT 微调）应在 accuracy/F1 上明显超过此基线
 
-## 8. 在项目中的作用
+## 8. 阈值敏感性分析
+
+对同一测试集使用不同阈值，验证阈值选取对指标的影响：
+
+| threshold | accuracy | precision | recall | f1 |
+| --- | --- | --- | --- | --- |
+| -0.05 | 0.6856 | 0.6370 | 0.8632 | 0.7330 |
+| 0.00 | 0.6853 | 0.6374 | 0.8595 | 0.7320 |
+| 0.05 | 0.6924 | 0.6493 | 0.8365 | 0.7311 |
+| 0.10 | 0.6950 | 0.6531 | 0.8318 | 0.7317 |
+| 0.20 | 0.6980 | 0.6593 | 0.8193 | 0.7307 |
+
+观察：
+- F1 在五个阈值下变化极小（0.7307 ~ 0.7330），说明 VADER 在本数据集上对阈值不敏感
+- 阈值越低，recall 越高、precision 越低（更多样本被判为正类）
+- 阈值越高，precision 上升、recall 下降，但 accuracy 略有提升
+- 这一结果表明 VADER 的性能瓶颈不在阈值选取，而在于方法本身的表达能力上限
+
+## 9. 在项目中的作用
 
 VADER baseline 的主要价值不在于达到最优分数，而在于：
 
