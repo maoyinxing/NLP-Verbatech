@@ -26,7 +26,7 @@ from sklearn.metrics import accuracy_score, f1_score
 login()
 
 # =========================================================
-# 2. load backbone (NO LM HEAD)
+# 2. load backbone
 # =========================================================
 MODEL_NAME = "meta-llama/Llama-3.2-3B-Instruct"
 
@@ -69,7 +69,7 @@ class LlamaForClassification(nn.Module):
             output_hidden_states=True
         )
     
-        hidden = outputs.hidden_states[-1]   # ✔ correct
+        hidden = outputs.hidden_states[-1]
     
         lengths = attention_mask.sum(dim=1) - 1
         pooled = hidden[torch.arange(hidden.size(0)), lengths]
@@ -133,7 +133,7 @@ def compute_metrics(eval_pred):
     }
 
 # =========================================================
-# 8. training args (CE early stop)
+# 8. training args
 # =========================================================
 training_args = TrainingArguments(
     output_dir="./lora_llama",
@@ -182,13 +182,12 @@ os.makedirs(SAVE_PATH, exist_ok=True)
 model.backbone.save_pretrained(SAVE_PATH)
 tokenizer.save_pretrained(SAVE_PATH)
 
-print("✅ LoRA adapter saved")
-
-# 单独保存 classifier
 torch.save({
     "state_dict": model.classifier.state_dict(),
     "num_labels": 2
 }, "./lora_adapter/classifier.pt")
+
+print("LoRA adapter + classifier saved")
 
 # =========================================================
 # 11. inference
@@ -218,4 +217,4 @@ for text in tqdm(test_df["text"], desc="Testing"):
 test_df["pred"] = preds
 test_df.to_excel("LoRA_LLaMA_predictions.xlsx", index=False)
 
-print("✅ Done!")
+print("Done! Saved to LoRA_LLaMA_predictions.xlsx")
