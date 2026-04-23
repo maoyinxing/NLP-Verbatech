@@ -1,155 +1,284 @@
-# Movie Review Sentiment Analysis
+# NLP-Verbatech
 
-This project investigates **movie review sentiment analysis** using both traditional and transformer-based NLP methods. The main goal is to classify English movie reviews as **positive** or **negative**, compare multiple modelling approaches, and present the final system through an interactive **Gradio** demo.
+Movie review sentiment analysis using a rule-based baseline and LLaMA-based methods. This repository currently contains:
 
-## Project Overview
+- a shared preprocessing pipeline for IMDb and Rotten Tomatoes reviews
+- a VADER rule-based baseline
+- LLaMA 3.2-3B experiments for zero-shot, few-shot, Prefix Tuning, and LoRA fine-tuning
+- saved PEFT adapters and prediction outputs
+- an evaluation notebook with comparison plots
+- a lightweight Gradio demo
 
-Movie reviews often express clear opinions, but many also contain subtle, mixed, or near-neutral sentiment. To keep the task well-defined and manageable, this project formulates sentiment analysis as a **binary classification problem**. Wherever possible, we focus on clearly positive and clearly negative reviews, while ambiguous or weakly opinionated cases are discussed in the qualitative analysis.
+The repository is organised as a coursework-style experiment workspace rather than a polished Python package. Some scripts are fully runnable as-is, while others assume access to local data files, Hugging Face model permissions, and a CUDA-capable environment.
 
-Our project includes:
+## Project Scope
 
-- a **rule-based baseline** using **VADER**
-- comparison with **existing pre-trained / fine-tuned sentiment models**
-- **fine-tuning a transformer model** on movie review data
-- **quantitative and qualitative evaluation**
-- an interactive **Gradio interface** for real-time testing
+The task is binary sentiment classification for English movie reviews:
 
-## Problem Definition
+- `1` = positive
+- `0` = negative
 
-- **Task:** Sentiment Analysis
-- **Domain:** Movie Reviews / Film Criticism
-- **Input:** Raw English movie review text
-- **Output:** Sentiment label
+The project combines two datasets into a unified format and compares multiple approaches with increasing model complexity:
+
+- VADER baseline
+- LLaMA zero-shot prompting
+- LLaMA few-shot prompting
+- Prefix-Tuned LLaMA
+- LoRA-Tuned LLaMA with a separate classification head
+
+## Repository Layout
+
+```text
+NLP-Verbatech/
+├── baseline/
+│   └── vader_baseline.ipynb
+├── dataset/
+│   ├── dataset_processing.ipynb
+│   └── processed/
+│       ├── imdb_*.csv
+│       ├── rt_*.csv
+│       └── merged_*.csv
+├── evaluation/
+│   └── llama_evaluation.ipynb
+├── models/
+│   ├── LLaMA.py
+│   ├── Prefix_LLaMA.py
+│   └── LoRA_LLaMA.py
+├── prefix_adapter/
+├── lora_adapter/
+├── results/
+│   ├── baseline/
+│   ├── LLaMA/
+│   ├── Prefix_LLaMA/
+│   ├── LoRA_LLaMA/
+│   └── evaluation/
+├── baseline.md
+├── gradio_demo.py
+├── requirements-baseline.txt
+└── README.md
+```
 
 ## Datasets
 
-We use two publicly available movie review datasets:
+Two public movie-review datasets are used:
 
-- **IMDb Movie Reviews**
-- **Rotten Tomatoes Movie Review dataset**
+- IMDb Movie Reviews
+- Rotten Tomatoes Movie Review dataset
 
-These datasets are processed into a unified format so that all models can be trained and evaluated consistently.
+The preprocessing notebook standardises both datasets into a shared `text` / `label` format, applies light cleaning, and exports train, validation, and test CSV files under `dataset/processed/`.
 
-## Lexicon Resource
+Current processed split sizes in this repository are:
 
-We use **VADER (Valence Aware Dictionary and Sentiment Reasoner)** as the sentiment lexicon for the rule-based baseline.
+| Dataset | Train | Validation | Test |
+| --- | ---: | ---: | ---: |
+| IMDb | 40,000 | 5,000 | 5,000 |
+| Rotten Tomatoes | 8,530 | 1,066 | 1,066 |
+| Merged | 48,530 | 6,066 | 6,066 |
 
-## Methods
+All processed splits are balanced across positive and negative labels.
 
-### 1. Rule-Based Baseline
-We implement a simple baseline using **VADER** from `nltk.sentiment`.
-Each review is assigned a sentiment score, which is then mapped to a binary label.
+## Implemented Components
 
-This baseline is intentionally simple and serves as a reference point for more advanced approaches.
+### 1. Dataset preprocessing
 
-### 2. Existing Pre-trained / Fine-tuned Models
-We compare the baseline with multiple existing sentiment models, such as:
+`dataset/dataset_processing.ipynb`:
 
-- **BERT-based sentiment model**
-- **LLaMA or another transformer-based sentiment model** (depending on availability and feasibility)
+- loads IMDb from raw local text files
+- loads Rotten Tomatoes through the `datasets` library
+- standardises both datasets into the same schema
+- applies light text cleaning
+- exports cleaned split files
+- creates merged train, validation, and test sets
 
-These models provide a strong off-the-shelf benchmark.
+### 2. VADER baseline
 
-### 3. Fine-Tuned Transformer Model
-We fine-tune a transformer model such as:
+`baseline/vader_baseline.ipynb` is the rule-based baseline for the project.
 
-- **DistilBERT**, or
-- **BERT**
+It:
 
-on one of the movie review datasets, and compare its performance with the baseline and the existing pre-trained models.
+- loads `dataset/processed/merged_test_clean.csv`
+- computes VADER `compound` scores
+- maps scores to binary labels with threshold `0.05`
+- reports accuracy, precision, recall, and F1
+- exports metrics, per-sample predictions, and threshold-sensitivity results
 
-## Evaluation
+Related files:
 
-We evaluate the system in multiple ways.
+- `baseline.md`
+- `results/baseline/vader_metrics.csv`
+- `results/baseline/vader_predictions.csv`
+- `results/baseline/vader_threshold_sensitivity.csv`
 
-### Quantitative Evaluation
-We report standard classification metrics:
+### 3. Prompt-based LLaMA inference
 
-- Accuracy
-- Precision
-- Recall
-- F1-score
+`models/LLaMA.py` implements:
 
-We may also include a confusion matrix for clearer comparison.
+- zero-shot inference with `meta-llama/Llama-3.2-3B-Instruct`
+- few-shot inference using labelled examples inserted into the chat prompt
 
-### Implementation
-The evaluation is implemented in `evaluation/evaluation.ipynb`, which provides:
-- Automated calculation of all metrics
-- Confusion matrix visualization
-- Error type categorization for qualitative analysis
-- Export of results to CSV files
+The script saves prediction outputs to `LLaMA_predictions.xlsx` when run. A committed copy of results is stored under `results/LLaMA/`.
 
-To run the evaluation:
-1. Install dependencies: `pip install -r evaluation/requirements-evaluation.txt`
-2. Update the prediction file path in the notebook
-3. Run all cells to generate quantitative and qualitative analysis
+### 4. Prefix Tuning
 
-### Qualitative Evaluation
-We analyse misclassified examples and group them into common error types, such as:
+`models/Prefix_LLaMA.py` fine-tunes the same LLaMA backbone with PEFT Prefix Tuning.
 
-- sarcasm or irony
-- mixed sentiment in the same review
-- implicit sentiment
-- long reviews with conflicting cues
-- negation patterns such as “not bad”
+It:
 
-This part is important because it shows the limitations of binary sentiment classification and highlights cases that are difficult for both lexicon-based and transformer-based models.
+- defines a prefix-tuning configuration
+- trains on labelled data
+- evaluates checkpoints on validation accuracy
+- saves the selected adapter into `prefix_adapter/`
+- exports test predictions to `Prefix_LLaMA_predictions.xlsx`
 
-## Gradio Demo
+The committed prediction output is stored under `results/Prefix_LLaMA/`.
 
-The final system is presented through a **Gradio** web interface.
+### 5. LoRA fine-tuning
 
-Users can enter raw English movie reviews in real time, and the system will return:
+`models/LoRA_LLaMA.py` applies LoRA to the LLaMA backbone and adds a separate two-class linear classification head.
 
-- the predicted sentiment label
-- optionally, a confidence score or probability
-- potentially, outputs from multiple models for comparison
+It:
 
-This makes the project easy to demonstrate and interact with during presentation.
+- wraps attention projection layers with LoRA
+- adds a custom classifier on top of the final hidden state
+- trains the classifier with cross-entropy loss
+- saves the LoRA adapter to `lora_adapter/`
+- saves the classifier head separately as `lora_adapter/classifier.pt`
+- exports test predictions to `LoRA_LLaMA_predictions.xlsx`
 
-## Planned Workflow
+The committed prediction output is stored under `results/LoRA_LLaMA/`.
 
-1. ✅ Download and inspect the IMDb and Rotten Tomatoes datasets.
-2. ✅ Clean and standardise the text and labels.
-3. ✅ Build the **VADER baseline**.
-4. ⏳ Run one or more **existing sentiment models**.
-5. ⏳ Fine-tune a **transformer model** on the training data.
-6. ✅ Evaluate all models using the same metrics (evaluation framework implemented).
-7. ✅ Perform qualitative error analysis (error categorization implemented).
-8. ⏳ Deploy the final demo with **Gradio**.
+## Saved Adapters
 
-## Main Deliverables
+This repository already includes two PEFT adapter directories:
 
-This project is designed to satisfy the following course components:
+- `prefix_adapter/`
+- `lora_adapter/`
 
-- **Codebase:** runnable, commented, and understandable
-- **Report:** explains problem, datasets, methods, results, and analysis
-- **Presentation:** presents the technical approach and findings
-- **Demo:** interactive sentiment prediction using Gradio
+These directories do not contain the full LLaMA base model. They contain the lightweight fine-tuned adapter weights and tokenizer files needed to reconstruct the tuned model together with the original base checkpoint.
 
-## Notes on Scope
+For LoRA, note that the classification head is stored separately in:
 
-This project does **not** attempt to fully model neutral sentiment as a separate class in the main task. Instead, it prioritises a cleaner and more reliable binary formulation. Reviews with ambiguous or near-neutral sentiment are acknowledged as an important limitation and will be discussed in the qualitative analysis.
+- `lora_adapter/classifier.pt`
 
-## Team Goal
+## Evaluation Artifacts
 
-Our goal is to build a sentiment analysis system that is:
+`evaluation/llama_evaluation.ipynb` compares the following models on a small balanced test set of 1,500 samples:
 
-- technically sound
-- easy to compare across methods
-- interpretable through error analysis
-- simple to demonstrate interactively
+- VADER baseline
+- LLaMA zero-shot
+- LLaMA few-shot
+- LoRA-LLaMA fine-tuned
 
-## Future Extensions
+The notebook generates:
 
-Possible future improvements include:
+- comparison tables
+- confusion matrices
+- agreement analysis
+- error-analysis CSV output
+- bar and radar plots
 
-- adding a **neutral** class
-- handling **mixed sentiment** more explicitly
-- using **ordinal sentiment prediction**
-- improving explainability through attention visualisation or feature analysis
-- testing cross-dataset generalisation
+Generated artifacts are stored in `results/evaluation/`.
 
-## License
+Current comparison metrics from `results/evaluation/llama_comparison_metrics.csv`:
 
-This repository is created for academic coursework in **COMP6713**.
+| Model | Accuracy | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: |
+| VADER (Baseline) | 0.6887 | 0.6460 | 0.8347 | 0.7283 |
+| LLaMA Zero-shot | 0.8727 | 0.9682 | 0.7707 | 0.8582 |
+| LLaMA Few-shot | 0.9267 | 0.9278 | 0.9253 | 0.9266 |
+| LoRA-LLaMA (Fine-tuned) | 0.9473 | 0.9420 | 0.9533 | 0.9476 |
+
+Note:
+
+- this evaluation notebook currently focuses on VADER, zero-shot, few-shot, and LoRA
+- `Prefix_LLaMA` prediction outputs exist, but they are not included in the current comparison notebook
+- the VADER baseline notebook in `baseline/` also reports a separate full-test result on `merged_test_clean.csv`
+
+## Demo
+
+`gradio_demo.py` provides a simple interface with four displayed model outputs:
+
+- VADER
+- LLaMA Zero-shot
+- LLaMA Prefix
+- LoRA-LLaMA
+
+Important:
+
+- the VADER part is real
+- the three LLaMA outputs in the current demo are mock keyword-based functions
+- the demo does not currently load `prefix_adapter/` or `lora_adapter/`
+
+So the demo is useful as a UI prototype, but it is not yet a deployment script for the trained LLaMA models.
+
+## How to Run
+
+### Baseline only
+
+Install the minimal baseline dependencies:
+
+```bash
+uv pip install -r requirements-baseline.txt
+```
+
+Then run the notebook:
+
+- `baseline/vader_baseline.ipynb`
+
+### Dataset preprocessing
+
+Run:
+
+- `dataset/dataset_processing.ipynb`
+
+Requirements:
+
+- local IMDb raw dataset available at the path expected by the notebook
+- internet access for the Rotten Tomatoes Hugging Face dataset
+
+### LLaMA experiments
+
+Run the scripts in `models/` if you want to reproduce the LLaMA results.
+
+Requirements:
+
+- access to `meta-llama/Llama-3.2-3B-Instruct`
+- a Hugging Face login token
+- CUDA-capable hardware
+- Python packages such as `torch`, `transformers`, `datasets`, `peft`, `trl`, `pandas`, `scikit-learn`, `openpyxl`, and `tqdm`
+
+Important reproducibility note:
+
+- the LLaMA scripts currently reference local files such as `../data/small_train_clean.csv`
+- those `small_*` CSV files are not part of the committed `dataset/processed/` directory
+- if you want to rerun the scripts, you may need to adjust input and output paths to match your local environment
+
+### Evaluation notebook
+
+Run:
+
+- `evaluation/llama_evaluation.ipynb`
+
+This notebook expects prediction files generated by the LLaMA experiment scripts. Depending on where those outputs are stored locally, you may need to adjust file paths before running the notebook.
+
+### Gradio demo
+
+Run:
+
+```bash
+python gradio_demo.py
+```
+
+This launches the current UI prototype.
+
+## Current Limitations
+
+- The repository mixes notebooks, scripts, saved adapters, and committed result artifacts.
+- There is no single pinned environment file for the full LLaMA and PEFT workflow.
+- Several experiment scripts use hard-coded relative paths and assume local files outside the repository root.
+- The Gradio demo is not yet connected to the real fine-tuned adapters.
+- Prefix-Tuning outputs are present, but the main evaluation notebook does not currently include them in the comparison figures.
+
+## Coursework Context
+
+This repository was created for academic coursework and is intended to document the implemented experiments, saved artifacts, and evaluation outputs for the movie review sentiment analysis project.
