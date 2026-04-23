@@ -1,0 +1,6 @@
+error_type,count,percentage
+Sarcasm/Irony,329,70.4
+Other,125,26.8
+Implicit Sentiment,7,1.5
+Long Review with Conflicting Cues,5,1.1
+Mixed Sentiment,1,0.2

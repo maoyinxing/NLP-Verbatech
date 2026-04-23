@@ -72,6 +72,18 @@ We report standard classification metrics:
 
 We may also include a confusion matrix for clearer comparison.
 
+### Implementation
+The evaluation is implemented in `evaluation/evaluation.ipynb`, which provides:
+- Automated calculation of all metrics
+- Confusion matrix visualization
+- Error type categorization for qualitative analysis
+- Export of results to CSV files
+
+To run the evaluation:
+1. Install dependencies: `pip install -r evaluation/requirements-evaluation.txt`
+2. Update the prediction file path in the notebook
+3. Run all cells to generate quantitative and qualitative analysis
+
 ### Qualitative Evaluation
 We analyse misclassified examples and group them into common error types, such as:
 
@@ -97,14 +109,14 @@ This makes the project easy to demonstrate and interact with during presentation
 
 ## Planned Workflow
 
-1. Download and inspect the IMDb and Rotten Tomatoes datasets.
-2. Clean and standardise the text and labels.
-3. Build the **VADER baseline**.
-4. Run one or more **existing sentiment models**.
-5. Fine-tune a **transformer model** on the training data.
-6. Evaluate all models using the same metrics.
-7. Perform qualitative error analysis.
-8. Deploy the final demo with **Gradio**.
+1. ✅ Download and inspect the IMDb and Rotten Tomatoes datasets.
+2. ✅ Clean and standardise the text and labels.
+3. ✅ Build the **VADER baseline**.
+4. ⏳ Run one or more **existing sentiment models**.
+5. ⏳ Fine-tune a **transformer model** on the training data.
+6. ✅ Evaluate all models using the same metrics (evaluation framework implemented).
+7. ✅ Perform qualitative error analysis (error categorization implemented).
+8. ⏳ Deploy the final demo with **Gradio**.
 
 ## Main Deliverables
 
