@@ -339,6 +339,5 @@ Path note:
 - The repository is an experiment workspace, not a packaged library.
 - Some scripts contain hard-coded relative paths.
 - The full LLaMA workflow requires Hugging Face access and GPU resources.
-- The Gradio demo is not yet connected to the real Prefix or LoRA adapters.
 - LoRA inference requires both `lora_adapter/` and `lora_adapter/classifier.pt`.
 
