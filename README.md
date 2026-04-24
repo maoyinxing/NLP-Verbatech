@@ -1,32 +1,25 @@
 # NLP-Verbatech
 
-Movie review sentiment analysis using a rule-based baseline and LLaMA-based methods. This repository currently contains:
+This project performs binary sentiment analysis on English movie reviews. The goal is to classify each review as either positive or negative, compare a simple rule-based baseline with LLaMA-based methods, and provide saved evaluation outputs for reporting.
 
-- a shared preprocessing pipeline for IMDb and Rotten Tomatoes reviews
-- a VADER rule-based baseline
-- LLaMA 3.2-3B experiments for zero-shot, few-shot, Prefix Tuning, and LoRA fine-tuning
-- saved PEFT adapters and prediction outputs
-- an evaluation notebook with comparison plots
-- a lightweight Gradio demo
+The repository currently contains data preprocessing notebooks, a VADER baseline, LLaMA zero-shot and few-shot inference, Prefix Tuning, LoRA fine-tuning, saved PEFT adapters, prediction files, evaluation plots, and a lightweight Gradio interface.
 
-The repository is organised as a coursework-style experiment workspace rather than a polished Python package. Some scripts are fully runnable as-is, while others assume access to local data files, Hugging Face model permissions, and a CUDA-capable environment.
+## Task
 
-## Project Scope
+The task is binary movie review sentiment classification:
 
-The task is binary sentiment classification for English movie reviews:
+- `1`: positive
+- `0`: negative
 
-- `1` = positive
-- `0` = negative
+The main comparison includes:
 
-The project combines two datasets into a unified format and compares multiple approaches with increasing model complexity:
-
-- VADER baseline
-- LLaMA zero-shot prompting
-- LLaMA few-shot prompting
+- VADER rule-based baseline
+- LLaMA 3.2-3B zero-shot prompting
+- LLaMA 3.2-3B few-shot prompting
 - Prefix-Tuned LLaMA
-- LoRA-Tuned LLaMA with a separate classification head
+- LoRA-Tuned LLaMA with a classification head
 
-## Repository Layout
+## Repository Structure
 
 ```text
 NLP-Verbatech/
@@ -35,9 +28,18 @@ NLP-Verbatech/
 ├── dataset/
 │   ├── dataset_processing.ipynb
 │   └── processed/
-│       ├── imdb_*.csv
-│       ├── rt_*.csv
-│       └── merged_*.csv
+│       ├── imdb_train_clean.csv
+│       ├── imdb_val_clean.csv
+│       ├── imdb_test_clean.csv
+│       ├── rt_train_clean.csv
+│       ├── rt_val_clean.csv
+│       ├── rt_test_clean.csv
+│       ├── merged_train_clean.csv
+│       ├── merged_val_clean.csv
+│       ├── merged_test_clean.csv
+│       ├── small_train_clean.csv
+│       ├── small_val_clean.csv
+│       └── small_test_clean.csv
 ├── evaluation/
 │   └── llama_evaluation.ipynb
 ├── models/
@@ -46,6 +48,10 @@ NLP-Verbatech/
 │   └── LoRA_LLaMA.py
 ├── prefix_adapter/
 ├── lora_adapter/
+│   ├── adapter_model.safetensors
+│   ├── adapter_config.json
+│   ├── classifier.pt
+│   └── tokenizer files
 ├── results/
 │   ├── baseline/
 │   ├── LLaMA/
@@ -58,16 +64,16 @@ NLP-Verbatech/
 └── README.md
 ```
 
-## Datasets
+## Dataset
 
-Two public movie-review datasets are used:
+The project uses two public movie review datasets:
 
 - IMDb Movie Reviews
 - Rotten Tomatoes Movie Review dataset
 
-The preprocessing notebook standardises both datasets into a shared `text` / `label` format, applies light cleaning, and exports train, validation, and test CSV files under `dataset/processed/`.
+The preprocessing notebook `dataset/dataset_processing.ipynb` standardises both datasets into the same `text` and `label` format. It also applies lightweight cleaning, including lowercasing, removing HTML line breaks, and normalising whitespace.
 
-Current processed split sizes in this repository are:
+The full processed dataset splits are:
 
 | Dataset | Train | Validation | Test |
 | --- | ---: | ---: | ---: |
@@ -75,109 +81,162 @@ Current processed split sizes in this repository are:
 | Rotten Tomatoes | 8,530 | 1,066 | 1,066 |
 | Merged | 48,530 | 6,066 | 6,066 |
 
-All processed splits are balanced across positive and negative labels.
+All full splits are balanced between positive and negative labels.
 
-## Implemented Components
+### Small Training Subset
 
-### 1. Dataset preprocessing
+For the LLaMA experiments, the project uses the `small_*` CSV files instead of the full merged dataset. This was done to reduce training time, GPU memory pressure, and overall compute cost.
 
-`dataset/dataset_processing.ipynb`:
+The small dataset files are stored in `dataset/processed/`:
 
-- loads IMDb from raw local text files
-- loads Rotten Tomatoes through the `datasets` library
-- standardises both datasets into the same schema
-- applies light text cleaning
-- exports cleaned split files
-- creates merged train, validation, and test sets
+| File | Samples | Negative | Positive |
+| --- | ---: | ---: | ---: |
+| `small_train_clean.csv` | 12,000 | 6,000 | 6,000 |
+| `small_val_clean.csv` | 1,500 | 750 | 750 |
+| `small_test_clean.csv` | 1,500 | 750 | 750 |
 
-### 2. VADER baseline
+These files are the main datasets used by the LLaMA zero-shot, few-shot, Prefix Tuning, LoRA fine-tuning, and LLaMA evaluation workflows.
 
-`baseline/vader_baseline.ipynb` is the rule-based baseline for the project.
+## Methods
+
+### VADER Baseline
+
+The VADER baseline is implemented in `baseline/vader_baseline.ipynb`.
 
 It:
 
 - loads `dataset/processed/merged_test_clean.csv`
-- computes VADER `compound` scores
-- maps scores to binary labels with threshold `0.05`
-- reports accuracy, precision, recall, and F1
-- exports metrics, per-sample predictions, and threshold-sensitivity results
+- calculates a VADER `compound` sentiment score for each review
+- predicts positive when `compound >= 0.05`
+- predicts negative otherwise
+- reports accuracy, precision, recall, and F1-score
+- exports predictions and threshold-sensitivity results
 
-Related files:
+Related outputs are stored in `results/baseline/`.
 
-- `baseline.md`
-- `results/baseline/vader_metrics.csv`
-- `results/baseline/vader_predictions.csv`
-- `results/baseline/vader_threshold_sensitivity.csv`
+### LLaMA Zero-Shot and Few-Shot
 
-### 3. Prompt-based LLaMA inference
+`models/LLaMA.py` evaluates `meta-llama/Llama-3.2-3B-Instruct` using prompt-based classification.
 
-`models/LLaMA.py` implements:
+It includes:
 
-- zero-shot inference with `meta-llama/Llama-3.2-3B-Instruct`
-- few-shot inference using labelled examples inserted into the chat prompt
+- zero-shot prediction, where only the review text and task instruction are provided
+- few-shot prediction, where four labelled examples are inserted into the prompt before the test review
 
-The script saves prediction outputs to `LLaMA_predictions.xlsx` when run. A committed copy of results is stored under `results/LLaMA/`.
+The output prediction file is stored under `results/LLaMA/`.
 
-### 4. Prefix Tuning
+### Prefix Tuning
 
-`models/Prefix_LLaMA.py` fine-tunes the same LLaMA backbone with PEFT Prefix Tuning.
+`models/Prefix_LLaMA.py` fine-tunes LLaMA with PEFT Prefix Tuning.
 
 It:
 
-- defines a prefix-tuning configuration
-- trains on labelled data
-- evaluates checkpoints on validation accuracy
-- saves the selected adapter into `prefix_adapter/`
-- exports test predictions to `Prefix_LLaMA_predictions.xlsx`
+- loads `meta-llama/Llama-3.2-3B-Instruct`
+- adds virtual prefix tokens through `PrefixTuningConfig`
+- trains on the small training subset
+- selects a checkpoint based on validation accuracy
+- saves the trained prefix adapter to `prefix_adapter/`
+- exports predictions to `results/Prefix_LLaMA/`
 
-The committed prediction output is stored under `results/Prefix_LLaMA/`.
+### LoRA Fine-Tuning
 
-### 5. LoRA fine-tuning
-
-`models/LoRA_LLaMA.py` applies LoRA to the LLaMA backbone and adds a separate two-class linear classification head.
+`models/LoRA_LLaMA.py` fine-tunes LLaMA using LoRA and a separate binary classification head.
 
 It:
 
-- wraps attention projection layers with LoRA
-- adds a custom classifier on top of the final hidden state
-- trains the classifier with cross-entropy loss
-- saves the LoRA adapter to `lora_adapter/`
+- loads `meta-llama/Llama-3.2-3B-Instruct`
+- applies LoRA to the attention projection layers: `q_proj`, `k_proj`, `v_proj`, and `o_proj`
+- adds a two-class linear classifier on top of the final hidden state
+- trains on the small training subset
+- saves the LoRA adapter into `lora_adapter/`
 - saves the classifier head separately as `lora_adapter/classifier.pt`
-- exports test predictions to `LoRA_LLaMA_predictions.xlsx`
+- exports predictions to `results/LoRA_LLaMA/`
 
-The committed prediction output is stored under `results/LoRA_LLaMA/`.
+The LoRA adapter alone is not enough for inference in this project. The classification head must also be loaded.
 
-## Saved Adapters
+## LLaMA Access
 
-This repository already includes two PEFT adapter directories:
+The LLaMA experiments require access to:
 
-- `prefix_adapter/`
-- `lora_adapter/`
+```text
+meta-llama/Llama-3.2-3B-Instruct
+```
 
-These directories do not contain the full LLaMA base model. They contain the lightweight fine-tuned adapter weights and tokenizer files needed to reconstruct the tuned model together with the original base checkpoint.
+Before running LLaMA scripts, authenticate with Hugging Face. Recommended options:
 
-For LoRA, note that the classification head is stored separately in:
+```bash
+huggingface-cli login
+```
 
-- `lora_adapter/classifier.pt`
+or in Python:
 
-## Evaluation Artifacts
+```python
+from huggingface_hub import login
 
-`evaluation/llama_evaluation.ipynb` compares the following models on a small balanced test set of 1,500 samples:
+login()
+```
 
-- VADER baseline
-- LLaMA zero-shot
-- LLaMA few-shot
-- LoRA-LLaMA fine-tuned
+Do not hard-code Hugging Face tokens in committed files. Use the CLI login flow or an environment variable instead.
 
-The notebook generates:
+## Loading the LoRA Model for Inference
 
-- comparison tables
+The LoRA model must be reconstructed from three parts:
+
+- the original LLaMA base model
+- the LoRA adapter saved in `lora_adapter/`
+- the classifier head saved as `lora_adapter/classifier.pt`
+
+Example loading code:
+
+```python
+import torch
+import torch.nn as nn
+from transformers import AutoTokenizer, AutoModelForCausalLM
+from peft import PeftModel
+
+MODEL_NAME = "meta-llama/Llama-3.2-3B-Instruct"
+SAVE_PATH = "./lora_adapter"
+
+# LlamaForClassification must match the class definition used in models/LoRA_LLaMA.py.
+
+tokenizer = AutoTokenizer.from_pretrained(SAVE_PATH)
+
+base_model = AutoModelForCausalLM.from_pretrained(
+    MODEL_NAME,
+    dtype=torch.float16,
+    device_map="auto"
+)
+
+backbone = PeftModel.from_pretrained(base_model, SAVE_PATH)
+
+ckpt = torch.load("./lora_adapter/classifier.pt", map_location="cpu")
+
+classifier = nn.Linear(backbone.config.hidden_size, ckpt["num_labels"])
+classifier.load_state_dict(ckpt["state_dict"])
+
+model = LlamaForClassification(backbone, backbone.config.hidden_size)
+model.classifier = classifier
+model.eval()
+```
+
+This loading procedure is required because the LoRA adapter stores only the PEFT weights, while the classifier head is a separate PyTorch checkpoint.
+
+## Evaluation
+
+`evaluation/llama_evaluation.ipynb` compares the main model outputs on `small_test_clean.csv`, which contains 1,500 balanced samples.
+
+The evaluation includes:
+
+- accuracy
+- precision
+- recall
+- F1-score
 - confusion matrices
-- agreement analysis
-- error-analysis CSV output
-- bar and radar plots
+- model agreement analysis
+- error analysis
+- comparison plots
 
-Generated artifacts are stored in `results/evaluation/`.
+Generated files are stored in `results/evaluation/`.
 
 Current comparison metrics from `results/evaluation/llama_comparison_metrics.csv`:
 
@@ -188,80 +247,19 @@ Current comparison metrics from `results/evaluation/llama_comparison_metrics.csv
 | LLaMA Few-shot | 0.9267 | 0.9278 | 0.9253 | 0.9266 |
 | LoRA-LLaMA (Fine-tuned) | 0.9473 | 0.9420 | 0.9533 | 0.9476 |
 
-Note:
+The current evaluation notebook focuses on VADER, zero-shot LLaMA, few-shot LLaMA, and LoRA-LLaMA. Prefix-Tuning prediction outputs are present in the repository, but they are not included in the current comparison table.
 
-- this evaluation notebook currently focuses on VADER, zero-shot, few-shot, and LoRA
-- `Prefix_LLaMA` prediction outputs exist, but they are not included in the current comparison notebook
-- the VADER baseline notebook in `baseline/` also reports a separate full-test result on `merged_test_clean.csv`
+## Gradio Demo
 
-## Demo
+`gradio_demo.py` provides a simple user interface for entering a movie review and displaying predictions from multiple model slots.
 
-`gradio_demo.py` provides a simple interface with four displayed model outputs:
+Current status:
 
-- VADER
-- LLaMA Zero-shot
-- LLaMA Prefix
-- LoRA-LLaMA
+- VADER prediction is implemented with the real VADER analyzer
+- LLaMA zero-shot, Prefix, and LoRA outputs are currently mock keyword-based functions
+- the demo does not yet load `prefix_adapter/` or reconstruct the LoRA model with `classifier.pt`
 
-Important:
-
-- the VADER part is real
-- the three LLaMA outputs in the current demo are mock keyword-based functions
-- the demo does not currently load `prefix_adapter/` or `lora_adapter/`
-
-So the demo is useful as a UI prototype, but it is not yet a deployment script for the trained LLaMA models.
-
-## How to Run
-
-### Baseline only
-
-Install the minimal baseline dependencies:
-
-```bash
-uv pip install -r requirements-baseline.txt
-```
-
-Then run the notebook:
-
-- `baseline/vader_baseline.ipynb`
-
-### Dataset preprocessing
-
-Run:
-
-- `dataset/dataset_processing.ipynb`
-
-Requirements:
-
-- local IMDb raw dataset available at the path expected by the notebook
-- internet access for the Rotten Tomatoes Hugging Face dataset
-
-### LLaMA experiments
-
-Run the scripts in `models/` if you want to reproduce the LLaMA results.
-
-Requirements:
-
-- access to `meta-llama/Llama-3.2-3B-Instruct`
-- a Hugging Face login token
-- CUDA-capable hardware
-- Python packages such as `torch`, `transformers`, `datasets`, `peft`, `trl`, `pandas`, `scikit-learn`, `openpyxl`, and `tqdm`
-
-Important reproducibility note:
-
-- the LLaMA scripts currently reference local files such as `../data/small_train_clean.csv`
-- those `small_*` CSV files are not part of the committed `dataset/processed/` directory
-- if you want to rerun the scripts, you may need to adjust input and output paths to match your local environment
-
-### Evaluation notebook
-
-Run:
-
-- `evaluation/llama_evaluation.ipynb`
-
-This notebook expects prediction files generated by the LLaMA experiment scripts. Depending on where those outputs are stored locally, you may need to adjust file paths before running the notebook.
-
-### Gradio demo
+The demo should therefore be treated as an interface prototype unless the real adapter loading code is connected.
 
 Run:
 
@@ -269,16 +267,70 @@ Run:
 python gradio_demo.py
 ```
 
-This launches the current UI prototype.
+## How to Run
+
+### Baseline
+
+Install the baseline dependencies:
+
+```bash
+uv pip install -r requirements-baseline.txt
+```
+
+Then run:
+
+```text
+baseline/vader_baseline.ipynb
+```
+
+### Dataset Processing
+
+Run:
+
+```text
+dataset/dataset_processing.ipynb
+```
+
+This notebook expects the raw IMDb dataset in the configured local path and uses the Hugging Face `datasets` library for Rotten Tomatoes.
+
+### LLaMA Scripts
+
+Run the scripts under `models/`:
+
+```bash
+python models/LLaMA.py
+python models/Prefix_LLaMA.py
+python models/LoRA_LLaMA.py
+```
+
+Requirements:
+
+- Hugging Face access to `meta-llama/Llama-3.2-3B-Instruct`
+- GPU environment with CUDA for fine-tuning
+- `torch`
+- `transformers`
+- `datasets`
+- `peft`
+- `trl`
+- `pandas`
+- `scikit-learn`
+- `openpyxl`
+- `tqdm`
+
+Path note:
+
+- the committed small CSV files are in `dataset/processed/`
+- some scripts may still reference `../data/small_*.csv`
+- if rerunning locally, update those paths or place copies of the small CSV files where the scripts expect them
 
 ## Current Limitations
 
-- The repository mixes notebooks, scripts, saved adapters, and committed result artifacts.
-- There is no single pinned environment file for the full LLaMA and PEFT workflow.
-- Several experiment scripts use hard-coded relative paths and assume local files outside the repository root.
-- The Gradio demo is not yet connected to the real fine-tuned adapters.
-- Prefix-Tuning outputs are present, but the main evaluation notebook does not currently include them in the comparison figures.
+- The repository is an experiment workspace, not a packaged library.
+- Some scripts contain hard-coded relative paths.
+- The full LLaMA workflow requires Hugging Face access and GPU resources.
+- The Gradio demo is not yet connected to the real Prefix or LoRA adapters.
+- LoRA inference requires both `lora_adapter/` and `lora_adapter/classifier.pt`.
 
 ## Coursework Context
 
-This repository was created for academic coursework and is intended to document the implemented experiments, saved artifacts, and evaluation outputs for the movie review sentiment analysis project.
+This repository was created for an NLP coursework project on movie review sentiment classification. It documents the datasets, baseline method, LLaMA-based experiments, saved adapters, predictions, and evaluation artifacts used for the final report.
