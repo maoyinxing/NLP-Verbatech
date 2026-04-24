@@ -176,7 +176,6 @@ from huggingface_hub import login
 login()
 ```
 
-Do not hard-code Hugging Face tokens in committed files. Use the CLI login flow or an environment variable instead.
 
 ## Loading the LoRA Model for Inference
 
