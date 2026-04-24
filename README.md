@@ -38,20 +38,7 @@ NLP-Verbatech/
 ├── baseline/
 │   └── vader_baseline.ipynb
 ├── dataset/
-│   ├── dataset_processing.ipynb
-│   └── processed/
-│       ├── imdb_train_clean.csv
-│       ├── imdb_val_clean.csv
-│       ├── imdb_test_clean.csv
-│       ├── rt_train_clean.csv
-│       ├── rt_val_clean.csv
-│       ├── rt_test_clean.csv
-│       ├── merged_train_clean.csv
-│       ├── merged_val_clean.csv
-│       ├── merged_test_clean.csv
-│       ├── small_train_clean.csv
-│       ├── small_val_clean.csv
-│       └── small_test_clean.csv
+│   └── dataset_processing.ipynb
 ├── evaluation/
 │   └── llama_evaluation.ipynb
 ├── models/
@@ -59,6 +46,10 @@ NLP-Verbatech/
 │   ├── Prefix_LLaMA.py
 │   └── LoRA_LLaMA.py
 ├── prefix_adapter/
+│   ├── adapter_model.safetensors
+│   ├── adapter_config.json
+│   ├── prefix.pt
+│   └── tokenizer files
 ├── lora_adapter/
 │   ├── adapter_model.safetensors
 │   ├── adapter_config.json
@@ -70,9 +61,7 @@ NLP-Verbatech/
 │   ├── Prefix_LLaMA/
 │   ├── LoRA_LLaMA/
 │   └── evaluation/
-├── baseline.md
 ├── gradio_demo.py
-├── requirements-baseline.txt
 └── README.md
 ```
 
