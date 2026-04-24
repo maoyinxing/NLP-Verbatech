@@ -342,6 +342,3 @@ Path note:
 - The Gradio demo is not yet connected to the real Prefix or LoRA adapters.
 - LoRA inference requires both `lora_adapter/` and `lora_adapter/classifier.pt`.
 
-## Coursework Context
-
-This repository was created for an NLP coursework project on movie review sentiment classification. It documents the datasets, baseline method, LLaMA-based experiments, saved adapters, predictions, and evaluation artifacts used for the final report.
