@@ -34,7 +34,7 @@ The main comparison includes:
 ## Repository Structure
 
 ```text
-NLP-Verbatech/
+code/
 ├── baseline/
 │   └── vader_baseline.ipynb
 ├── dataset/
@@ -48,7 +48,6 @@ NLP-Verbatech/
 ├── prefix_adapter/
 │   ├── adapter_model.safetensors
 │   ├── adapter_config.json
-│   ├── prefix.pt
 │   └── tokenizer files
 ├── lora_adapter/
 │   ├── adapter_model.safetensors
@@ -61,8 +60,11 @@ NLP-Verbatech/
 │   ├── Prefix_LLaMA/
 │   ├── LoRA_LLaMA/
 │   └── evaluation/
-├── gradio_demo.py
-└── README.md
+└── gradio_demo.py
+CONTRIBUTION.md
+README.md
+COMP6713_Report_VerbaTech.pdf
+COMP6713_PRESENTATION_VerbaTech.pdf
 ```
 
 ## Dataset
