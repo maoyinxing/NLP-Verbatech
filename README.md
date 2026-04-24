@@ -1,4 +1,5 @@
-# NLP-Verbatech
+# Movie Review Sentiment Analysis Using Rule-Based and LLaMA-Based Models
+
 
 This project performs binary sentiment analysis on English movie reviews. The goal is to classify each review as either positive or negative, compare a simple rule-based baseline with LLaMA-based methods, and provide saved evaluation outputs for reporting.
 
