@@ -234,7 +234,15 @@ This loading procedure is required because the LoRA adapter stores only the PEFT
 
 ## Evaluation
 
-`evaluation/llama_evaluation.ipynb` compares the main model outputs on `small_test_clean.csv`, which contains 1,500 balanced samples.
+`evaluation/llama_evaluation.ipynb` evaluates and compares five sentiment-analysis approaches on `small_test_clean.csv`, which contains 1,500 balanced samples: 750 positive and 750 negative reviews.
+
+The evaluated models are:
+
+- VADER baseline
+- LLaMA 3.2-3B zero-shot
+- LLaMA 3.2-3B few-shot
+- LoRA-LLaMA 3.2-3B fine-tuned
+- Prefix-LLaMA 3.2-3B fine-tuned
 
 The evaluation includes:
 
@@ -243,34 +251,54 @@ The evaluation includes:
 - recall
 - F1-score
 - confusion matrices
+- classification reports
+- per-class F1 comparison
 - model agreement analysis
 - error analysis
+- difficulty distribution
 - comparison plots
 
 Generated files are stored in `results/evaluation/`.
 
-Current comparison metrics from `results/evaluation/llama_comparison_metrics.csv`:
+Current comparison metrics from `results/evaluation/comparison_metrics.csv`:
 
 | Model | Accuracy | Precision | Recall | F1 |
 | --- | ---: | ---: | ---: | ---: |
 | VADER (Baseline) | 0.6887 | 0.6460 | 0.8347 | 0.7283 |
-| LLaMA Zero-shot | 0.8727 | 0.9682 | 0.7707 | 0.8582 |
-| LLaMA Few-shot | 0.9267 | 0.9278 | 0.9253 | 0.9266 |
-| LoRA-LLaMA (Fine-tuned) | 0.9473 | 0.9420 | 0.9533 | 0.9476 |
+| LLaMA Zero-shot | 0.8473 | 0.9797 | 0.7093 | 0.8229 |
+| LLaMA Few-shot | 0.9273 | 0.9638 | 0.8880 | 0.9244 |
+| LoRA-LLaMA (Fine-tuned) | 0.9480 | 0.9433 | 0.9533 | 0.9483 |
+| Prefix-LLaMA (Fine-tuned) | 0.5300 | 0.5281 | 0.5640 | 0.5455 |
 
-The current evaluation notebook focuses on VADER, zero-shot LLaMA, few-shot LLaMA, and LoRA-LLaMA. Prefix-Tuning prediction outputs are present in the repository, but they are not included in the current comparison table.
+The evaluation outputs include:
+
+- `comparison_metrics.csv`
+- `improvement_over_baseline.csv`
+- `error_analysis.csv`
+- `comparison_bar.png`
+- `comparison_radar.png`
+- `confusion_matrices.png`
+- `per_class_f1.png`
+- `improvement_over_baseline.png`
+- `metrics_heatmap.png`
+- `agreement_matrix.png`
+- `difficulty_distribution.png`
+
+The notebook also handles any invalid model output labelled as `-1` by mapping it to the opposite of the ground-truth label, so unclassified predictions are counted as errors rather than ignored.
 
 ## Gradio Demo
 
-`gradio_demo.py` provides a simple user interface for entering a movie review and displaying predictions from multiple model slots.
+`gradio_demo.py` provides a user interface for entering a movie review and comparing predictions from five model variants:
 
-Current status:
+- VADER baseline
+- LLaMA zero-shot
+- LLaMA few-shot
+- Prefix-Tuned LLaMA
+- LoRA-Tuned LLaMA
 
-- VADER prediction is implemented with the real VADER analyzer
-- LLaMA zero-shot, Prefix, and LoRA outputs are currently mock keyword-based functions
-- the demo does not yet load `prefix_adapter/` or reconstruct the LoRA model with `classifier.pt`
+The current demo loads the real LLaMA base model, the Prefix adapter from `prefix_adapter/`, the LoRA adapter from `lora_adapter/`, and the LoRA classification head from `lora_adapter/classifier.pt`. VADER is also run through the real NLTK `SentimentIntensityAnalyzer`.
 
-The demo should therefore be treated as an interface prototype unless the real adapter loading code is connected.
+Because the demo loads real LLaMA-based models, it requires access to `meta-llama/Llama-3.2-3B-Instruct` and a machine with enough memory to load the base model and adapters.
 
 Run:
 
@@ -340,4 +368,3 @@ Path note:
 - Some scripts contain hard-coded relative paths.
 - The full LLaMA workflow requires Hugging Face access and GPU resources.
 - LoRA inference requires both `lora_adapter/` and `lora_adapter/classifier.pt`.
-
