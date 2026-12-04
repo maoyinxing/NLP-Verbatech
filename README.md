@@ -1,13 +1,13 @@
 # VerbaTech
-Jiakai Liu (z5546523), 
+Jiakai Liu, 
 
-Yinxing Mao (z5606534), 
+Yinxing Mao, 
 
-Yuyang Ren (z5528139), 
+Yuyang Ren, 
 
-Jiahan  Li (z5603535), 
+Jiahan  Li, 
 
-Jiangxin Li (z5571380)
+Jiangxin Li
 
 # Movie Review Sentiment Analysis Using Rule-Based and LLaMA-Based Models
 
